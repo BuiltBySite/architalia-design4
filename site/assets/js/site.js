@@ -307,7 +307,8 @@
   if (MODE === "static") root.classList.add("reduced");
   if (MODE === "native") root.classList.add("native");
   var pad3 = function (n) { return String(n).padStart(3, "0"); };
-  var srcOf = function (set, i) { return BASE + "assets/seq/" + set + "/" + pad3(NUMS[i]) + ".webp"; };
+  var SEQV = CFG.v ? "?v=" + CFG.v : "";
+  var srcOf = function (set, i) { return BASE + "assets/seq/" + set + "/" + pad3(NUMS[i]) + ".webp" + SEQV; };
 
   // küçük ön izleme kareleri tek tek değil, karo (sprite) görsellerinde tutulur
   var TH = PORTRAIT_SEQ ? (CFG.thumbV || { per: 48, cols: 12, w: 270, h: 480 }) : (CFG.thumb || { per: 48, cols: 8, w: 480, h: 270 });
@@ -469,7 +470,7 @@
       if (im.decode) im.decode().then(ok, ok); else ok();
     };
     im.onerror = function () { gotThumbs += n; progress(); };
-    im.src = BASE + "assets/seq/" + TH_DIR + "/sheet-" + s + ".webp";
+    im.src = BASE + "assets/seq/" + TH_DIR + "/sheet-" + s + ".webp" + SEQV;
   })(si);
 
   // keskin kareler

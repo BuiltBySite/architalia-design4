@@ -67,6 +67,21 @@ def rel_root(path):
     depth = path.count("/")
     return "../" * depth
 
+def seq_version():
+    """Hero karelerinin içeriğinden kısa bir sürüm etiketi üretir.
+    Kare dosyaları uzun süre önbelleğe alındığı için, kareler değişince adresleri de
+    değişmeli; aksi hâlde eski ziyaretçiler eski ve yeni kareleri karışık görür."""
+    import hashlib
+    hsh = hashlib.sha1()
+    root = os.path.join(OUT, "assets", "seq")
+    for dp, _dn, fn in sorted(os.walk(root)):
+        for f in sorted(fn):
+            with open(os.path.join(dp, f), "rb") as fh:
+                hsh.update(f.encode()); hsh.update(fh.read())
+    return hsh.hexdigest()[:10]
+
+SEQ_VER = seq_version()
+
 def url_of(lang, page_key, slug=None):
     p = PREFIX[lang] + PAGES[page_key]
     if slug: p += slug + "/"
@@ -341,7 +356,7 @@ def build_home(T):
 </div>
 <div class="hero-wrap" id="heroWrap">
 <section class="hero" id="home" aria-label="{a(plain(H["title"]))}">
-  <canvas id="seq" aria-hidden="true" data-seq='{json.dumps({"nums": nums, "thumb": {"per": 48, "cols": 8, "w": 480, "h": 270}, "thumbV": {"per": 48, "cols": 12, "w": 270, "h": 480}})}'></canvas>
+  <canvas id="seq" aria-hidden="true" data-seq='{json.dumps({"nums": nums, "thumb": {"per": 48, "cols": 8, "w": 480, "h": 270}, "thumbV": {"per": 48, "cols": 12, "w": 270, "h": 480}, "v": SEQ_VER})}'></canvas>
   <div class="hero__shade"></div>
   <div class="hero__content">
     <p class="hero__loc">{locs_t}</p>
