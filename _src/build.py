@@ -82,10 +82,21 @@ def content_img(key):
             return f"assets/img/content/{key}.{ext}"
     return None
 
+# Dikey fotoğraflarda kırpmanın odak noktası (object-position)
+FOCUS = {
+    "service-interior-architecture": "center 72%",
+    "service-concept-design": "center 74%",
+    "service-3d-visualization": "center 48%",
+    "service-bespoke-furniture": "center 66%",
+    "service-material-selection": "center 62%",
+    "service-design-coordination": "center 50%",
+}
+
 def media(cur, key, label, cls="", tone=""):
     src = content_img(key)
     if src:
-        return f'<div class="media {cls}"><img src="{rel_root(cur)}{src}" alt="{a(plain(label))}" loading="lazy" decoding="async"></div>'
+        pos = f' style="object-position:{FOCUS[key]}"' if key in FOCUS else ""
+        return f'<div class="media {cls}"><img src="{rel_root(cur)}{src}" alt="{a(plain(label))}" loading="lazy" decoding="async"{pos}></div>'
     if not label:
         return f'<div class="media ph {tone} {cls}" aria-hidden="true"></div>'
     return f'<div class="media ph {tone} {cls}" data-label="{a(plain(label))}" role="img" aria-label="{a(plain(label))}"></div>'
@@ -300,7 +311,7 @@ def cat_tiles(T, cur):
     tiles = ""
     for i, (key, name) in enumerate(T["cats"], 1):
         tiles += f'''<a class="cat rv rv-d{(i-1)%3+1}" href="{link(cur, T["lang"], "projects", frag="#" + key)}">
-  {media(cur, "category-" + key, "", tone="t3")}
+  {media(cur, "category-" + key, name, tone="t3")}
   <span class="cat__n">{i:02d}</span><h3>{h(name)}</h3><p>{h(T["common"]["coming"])}</p></a>'''
     return f'<div class="cats">{tiles}</div>'
 
@@ -316,7 +327,7 @@ def alt_paths_for(page_key, slug=None):
 def build_home(T):
     cur = url_of(T["lang"], "home") + "index.html"
     H, In, Se, IH = T["hero"], T["intro"], T["selected"], T["intl_home"]
-    nums = list(range(1, 191, 2)) + [190]
+    nums = list(range(1, 191))  # tüm kareler (akıcılık için)
     caps = "".join(f'<div class="hero__cap" aria-hidden="true"><small>{i:02d}</small><b>{h(t)}</b><span>{h(d)}</span></div>' for i, (t, d) in enumerate(H["caps"], 1))
     focus = "".join(f"<li><b>{i:02d}</b><span>{h(f)}</span></li>" for i, f in enumerate(In["focus"], 1))
     cities = "".join(f'<div class="city rv rv-d{i+1}"><small>{h(c)}</small><div><b>{h(n)}</b><span>{h(d)}</span></div></div>' for i, (c, n, d) in enumerate(IH["cities"]))
@@ -330,7 +341,7 @@ def build_home(T):
 </div>
 <div class="hero-wrap" id="heroWrap">
 <section class="hero" id="home" aria-label="{a(plain(H["title"]))}">
-  <canvas id="seq" aria-hidden="true" data-seq='{json.dumps({"nums": nums})}'></canvas>
+  <canvas id="seq" aria-hidden="true" data-seq='{json.dumps({"nums": nums, "thumb": {"per": 48, "cols": 8, "w": 480, "h": 270}, "thumbV": {"per": 48, "cols": 12, "w": 270, "h": 480}})}'></canvas>
   <div class="hero__shade"></div>
   <div class="hero__content">
     <p class="hero__loc">{locs_t}</p>
@@ -434,38 +445,113 @@ def build_services(T):
 def status_label(T, st):
     return T["common"]["status_" + st]
 
+# ---------------------------------------------------------------- portfolyo (projeler) galerisi
+# Kaynak: _src/projects.py — her proje bir kart + kendi detay sayfası.
+PROJ_IMG = os.path.join(OUT, "assets", "img", "projects")
+STATUSES = ("done", "progress", "concept")
+
+def proj_img(p, f):
+    """(ızgara görseli, tam ekran görseli, genişlik, yükseklik)"""
+    stem, ext = os.path.splitext(f)
+    d = os.path.join(PROJ_IMG, p["slug"])
+    lg = stem + "-lg" + ext if os.path.exists(os.path.join(d, stem + "-lg" + ext)) else f
+    w = hgt = None
+    try:
+        from PIL import Image
+        with Image.open(os.path.join(d, f)) as im:
+            w, hgt = im.size
+    except Exception:
+        pass
+    return f, lg, w, hgt
+
+def fact(T, v):
+    return v if v else T["project"]["tba"]
+
+def pf_rows(n):
+    """Kartları sıralara böler: 3'lü (büyük + iki küçük) ve 2'li (geniş + dar) düzenler."""
+    rows, i = [], 0
+    while i < n:
+        rem = n - i
+        k = 2 if rem in (2, 4) else (1 if rem == 1 else 3)
+        rows.append(k)
+        i += k
+    return rows
+
+PF_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+
+def pf_card(T, cur, p, j):
+    L, PR = p[T["lang"]], T["project"]
+    r = rel_root(cur)
+    src, _lg, w, hgt = proj_img(p, p["images"][0])
+    dims = f' width="{w}" height="{hgt}"' if w else ""
+    st = p["status"]
+    return (f'<a class="pf-item" href="{link(cur, T["lang"], "projects", p["slug"])}" data-status="{st}" style="--d:{j * 0.14:.2f}s">'
+            f'<span class="pf-img"><img src="{r}assets/img/projects/{p["slug"]}/{src}" alt="{a(L["name"])}" loading="lazy" decoding="async"{dims}></span>'
+            f'<span class="pf-badge pf-badge--{st}"><i class="dot dot--{st}"></i>{h(status_label(T, st))}</span>'
+            f'<span class="pf-cap"><span class="pf-cap__txt"><span class="pf-cap__t">{h(L["name"])}</span>'
+            f'<span class="pf-cap__s">{h(PR["view"])}</span></span>'
+            f'<span class="pf-cap__i" aria-hidden="true">{PF_ARROW}</span></span></a>')
+
+def sec_portfolio(T, cur):
+    P = T["projects_page"]
+    by = [(k, n, [p for p in PROJECTS if p["category"] == k]) for k, n in T["cats"]]
+    by = [c for c in by if c[2]]
+    if not by:
+        return ""
+    total = len(PROJECTS)
+    chips = f'<button type="button" data-value="all" aria-pressed="true">{h(P["pf_all"])} <sup dir="ltr">{total}</sup></button>' + "".join(
+        f'<button type="button" data-value="{k}" aria-pressed="false">{h(n)} <sup dir="ltr">{len(ps)}</sup></button>' for k, n, ps in by)
+    sc = {s: sum(1 for p in PROJECTS if p["status"] == s) for s in STATUSES}
+    schips = f'<button type="button" data-value="all" aria-pressed="true">{h(P["pf_status_all"])}</button>' + "".join(
+        f'<button type="button" data-value="{s}" aria-pressed="false"><i class="dot dot--{s}"></i>{h(status_label(T, s))} <sup dir="ltr">{sc[s]}</sup></button>' for s in STATUSES)
+    blocks = ""
+    for ci, (k, name, ps) in enumerate(by, 1):
+        rows, idx = "", 0
+        for ri, size in enumerate(pf_rows(len(ps))):
+            items = []
+            for j in range(size):
+                items.append(pf_card(T, cur, ps[idx], j))
+                idx += 1
+            inner = items[0] + '<span class="pf-stack">' + items[1] + items[2] + '</span>' if size == 3 else "".join(items)
+            flip = " pf-row--flip" if (ri + ci) % 2 == 0 else ""
+            rows += f'<div class="pf-row pf-row--{size}{flip}">{inner}</div>'
+        blocks += (f'<section class="pf-cat" id="{k}" data-pf-cat="{k}" aria-labelledby="pf-h-{k}">'
+                   f'<header class="pf-head"><span class="pf-head__n" dir="ltr">{ci:02d}</span><h3 class="pf-head__t" id="pf-h-{k}">{h(name)}</h3>'
+                   f'<i class="pf-head__line" aria-hidden="true"></i><span class="pf-head__c">{h(P["pf_count"].format(n=len(ps)))}</span></header>'
+                   f'<div class="pf-rows">{rows}</div></section>')
+    return f'''<section class="section dark pf" id="portfolio"><div class="wrap">
+  <div class="sec-head"><div><span class="eyebrow rv">{h(P["pf_eyebrow"])}</span><h2 class="h2 rv rv-d1">{P["pf_title"]}</h2></div>
+  <div><p class="lead rv rv-d2">{h(P["pf_text"])}</p></div></div>
+  <div class="pf-bar">
+    <div class="filters pf-filters" data-pf-filter role="group" aria-label="{a(P["filter_cat"])}">{chips}</div>
+    <div class="filters pf-filters pf-filters--status" data-pf-status role="group" aria-label="{a(P["filter_status"])}">{schips}</div>
+  </div>
+  <div class="pf-list">{blocks}</div>
+  <p class="pf-empty" data-pf-empty hidden>{h(P["none_match"])}</p>
+  <div class="pf-legend rv"><span class="eyebrow">{h(P["legend"])}</span>{status_legend(T)}<p class="note">{h(P["legend_text"])}</p></div>
+</div></section>'''
+
 def build_projects(T):
     cur = url_of(T["lang"], "projects") + "index.html"
     P = T["projects_page"]
-    cats = dict(T["cats"])
-    fb = f'<button type="button" data-value="all" aria-pressed="true">{h(P["filter_all"])}</button>' + "".join(
-        f'<button type="button" data-value="{k}" aria-pressed="false">{h(n)}</button>' for k, n in T["cats"])
-    sb = f'<button type="button" data-value="all" aria-pressed="true">{h(P["filter_all"])}</button>' + "".join(
-        f'<button type="button" data-value="{k}" aria-pressed="false"><i class="dot dot--{k}"></i> {h(status_label(T, k))}</button>' for k in ("done", "progress", "concept"))
-    cards = ""
-    for p in PROJECTS:
-        L = p[T["lang"]]
-        cover = f'{rel_root(cur)}assets/img/projects/{p["slug"]}/{p["images"][0]}' if p.get("images") else None
-        img = f'<div class="media"><span class="badge"><i class="dot dot--{p["status"]}"></i>{h(status_label(T, p["status"]))}</span><img src="{cover}" alt="{a(L["name"])}" loading="lazy"></div>' if cover else ""
-        cards += f'''<a class="pcard rv" href="{link(cur, T["lang"], "projects", p["slug"])}" data-cat="{p["category"]}" data-status="{p["status"]}">
-{img}<div class="pcard__meta"><h3>{h(L["name"])}</h3><small>{h(L["location"])}</small></div><small class="muted">{h(cats.get(p["category"], ""))} · {h(p.get("area", ""))}</small></a>'''
     if PROJECTS:
-        listing = f'''<div class="filters" data-filter-cat role="group" aria-label="{a(P["filter_cat"])}">{fb}</div>
-<div class="filters filters--status" data-filter-status role="group" aria-label="{a(P["filter_status"])}">{sb}</div>
-<div class="pgrid" data-pgrid>{cards}</div><p class="note" data-filter-empty hidden>{h(P["none_match"])}</p>'''
+        main = sec_portfolio(T, cur)
     else:
-        listing = f'''<div class="empty rv"><div class="empty__mark"><img src="{rel_root(cur)}assets/img/logo-emblem.png" alt=""></div>
+        main = f'''<section class="section light"><div class="wrap">
+<div class="empty rv"><div class="empty__mark"><img src="{rel_root(cur)}assets/img/logo-emblem.png" alt=""></div>
 <div><h2 class="h3">{h(P["empty_title"])}</h2><p class="muted">{h(P["empty_text"])}</p>
 <p style="margin-top:24px"><a class="btn btn--dark" href="{link(cur, T["lang"], "contact", frag="#request")}">{h(P["empty_btn"])} {ARROW}</a></p></div></div>
-<div style="margin-top:56px">{cat_ids(T)}</div>'''
+<div style="margin-top:56px">{cat_ids(T)}</div>
+</div></section>'''
     body = banner(T, cur, T["nav"]["projects"], P["title"], P["sub"], "projects") + f'''
-<section class="section light"><div class="wrap">
-  {listing}
-  <div style="margin-top:56px" class="rv"><span class="eyebrow">{h(P["legend"])}</span>{status_legend(T)}<p class="note">{h(P["legend_text"])}</p></div>
-</div></section>
+{main}
 {sec_cta(T, cur)}'''
     t, d = T["meta"]["projects"]
     ld = crumb_ld(T, [(T["nav"]["home"], url_of(T["lang"], "home")), (T["nav"]["projects"], url_of(T["lang"], "projects"))])
+    if PROJECTS:
+        ld = ld + [{"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": p[T["lang"]]["name"], "url": SITE_URL + "/" + url_of(T["lang"], "projects", p["slug"])}
+            for i, p in enumerate(PROJECTS)]}]
     return cur, page(T, cur, "projects", t, d, alt_paths_for("projects"), body, extra_ld=ld)
 
 def cat_ids(T):
@@ -477,34 +563,67 @@ def build_project_detail(T, p):
     cur = url_of(T["lang"], "projects", p["slug"]) + "index.html"
     L, PR = p[T["lang"]], T["project"]
     cats = dict(T["cats"])
-    imgs = p.get("images", [])
+    st = p["status"]
     base = f'{rel_root(cur)}assets/img/projects/{p["slug"]}/'
-    gal = "".join(f'<a href="{base}{f}" data-lightbox aria-label="{a(PR["open"])}"><img src="{base}{f}" alt="{a(L["name"])} — {i}" loading="lazy" decoding="async"></a>' for i, f in enumerate(imgs, 1))
+    imgs = [proj_img(p, f) for f in p.get("images", [])]
+    hero = ""
+    if imgs:
+        src, lg, w, hgt = imgs[0]
+        dims = f' width="{w}" height="{hgt}"' if w else ""
+        hero = (f'<a class="pd-hero" href="{base}{lg}" data-lightbox="pd" data-caption="{a(L["name"])}" aria-label="{a(PR["open"])}">'
+                f'<img src="{base}{src}" alt="{a(L["name"])}" decoding="async" fetchpriority="high"{dims}>'
+                f'<span class="pd-hero__badge pf-badge pf-badge--{st}"><i class="dot dot--{st}"></i>{h(status_label(T, st))}</span></a>')
+    more = "".join(f'<a href="{base}{lg}" data-lightbox="pd" data-caption="{a(L["name"])}" aria-label="{a(PR["open"])}"><img src="{base}{src}" alt="{a(L["name"])} — {i}" loading="lazy" decoding="async"></a>'
+                   for i, (src, lg, _w, _h) in enumerate(imgs[1:], 2))
+    gallery = f'<h2 class="h3" style="margin-top:80px">{h(PR["gallery"])}</h2><div class="gallery">{more}</div>' if more else ""
     mats = "".join(f"<li>{h(m)}</li>" for m in L.get("materials", []))
+    loc = fact(T, L.get("location"))
+    area = p.get("area")
     facts = f'''<dl class="pd-facts rv">
-<div><dt>{h(PR["location"])}</dt><dd>{h(L["location"])}</dd></div>
+<div><dt>{h(PR["location"])}</dt><dd>{h(loc)}</dd></div>
 <div><dt>{h(PR["category"])}</dt><dd>{h(cats.get(p["category"], ""))}</dd></div>
-<div><dt>{h(PR["area"])}</dt><dd dir="ltr">{h(p.get("area", "—"))}</dd></div>
-<div><dt>{h(PR["status"])}</dt><dd><i class="dot dot--{p["status"]}"></i> {h(status_label(T, p["status"]))}</dd></div></dl>'''
-    body = f'''<section class="banner"><div class="wrap">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="{link(cur, T["lang"], "home")}">{h(T["nav"]["home"])}</a><span aria-hidden="true">/</span><a href="{link(cur, T["lang"], "projects")}">{h(T["nav"]["projects"])}</a></nav>
-  <span class="eyebrow">{h(cats.get(p["category"], ""))} · {h(status_label(T, p["status"]))}</span>
-  <h1 class="h1">{h(L["name"])}</h1><p class="lead">{h(L["location"])}</p>
+<div><dt>{h(PR["area"])} <span class="unit">({"م²" if T["lang"] == "ar" else "m²"})</span></dt><dd{' dir="ltr"' if area else ''}>{h(fact(T, area))}</dd></div>
+<div><dt>{h(PR["status"])}</dt><dd><i class="dot dot--{st}"></i> {h(status_label(T, st))}</dd></div></dl>'''
+    # aynı kategoride önceki / sonraki proje
+    same = [q for q in PROJECTS if q["category"] == p["category"]]
+    i = same.index(p)
+    nav = ""
+    if len(same) > 1:
+        pv, nx = same[i - 1], same[(i + 1) % len(same)]
+        la, ra = ("→", "←") if T["lang"] == "ar" else ("←", "→")
+        nav = f'''<nav class="pd-nav" aria-label="{a(PR["back"])}">
+  <a class="pd-nav__a" href="{link(cur, T["lang"], "projects", pv["slug"])}"><small>{la} {h(PR["prev"])}</small><span>{h(pv[T["lang"]]["name"])}</span></a>
+  <a class="pd-nav__a pd-nav__a--next" href="{link(cur, T["lang"], "projects", nx["slug"])}"><small>{h(PR["next"])} {ra}</small><span>{h(nx[T["lang"]]["name"])}</span></a>
+</nav>'''
+    body = f'''<section class="banner banner--pd"><div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="{link(cur, T["lang"], "home")}">{h(T["nav"]["home"])}</a><span aria-hidden="true">/</span><a href="{link(cur, T["lang"], "projects")}">{h(T["nav"]["projects"])}</a><span aria-hidden="true">/</span><a href="{link(cur, T["lang"], "projects", frag="#" + p["category"])}">{h(cats.get(p["category"], ""))}</a></nav>
+  <span class="eyebrow rv"><i class="dot dot--{st}"></i> {h(status_label(T, st))} · {h(cats.get(p["category"], ""))}</span>
+  <h1 class="h1 rv rv-d1">{h(L["name"])}</h1>
+  <p class="pd-note pd-note--{st} rv rv-d2">{h(PR["note_" + st])}</p>
 </div></section>
-<section class="section light"><div class="wrap">
+<section class="section light pd"><div class="wrap">
+  {hero}
   {facts}
   <div class="pd-body">
     <div class="rv"><h2>{h(PR["concept"])}</h2><p class="lead">{h(L.get("concept", ""))}</p><h2 style="margin-top:36px">{h(PR["scope"])}</h2><p class="muted">{h(L.get("scope", ""))}</p></div>
     <div class="rv rv-d1"><h2>{h(PR["materials"])}</h2><ul>{mats}</ul></div>
   </div>
-  <h2 class="h3" style="margin-top:80px">{h(PR["gallery"])}</h2>
-  <div class="gallery">{gal}</div>
-  <p style="margin-top:56px"><a class="link" href="{link(cur, T["lang"], "projects")}">{h(PR["back"])} {ARROW}</a></p>
+  {gallery}
+  {nav}
+  <p style="margin-top:56px"><a class="link" href="{link(cur, T["lang"], "projects", frag="#" + p["category"])}">{h(PR["back"])} {ARROW}</a></p>
 </div></section>
 {sec_cta(T, cur)}'''
-    title = f'{L["name"]} — {L["location"]} | Architalia Design'
-    desc = f'{cats.get(p["category"], "")} · {status_label(T, p["status"])} · {L.get("concept", "")}'[:158]
-    return cur, page(T, cur, "projects", title, desc, alt_paths_for("projects", p["slug"]), body)
+    title = f'{L["name"]} — {cats.get(p["category"], "")} | Architalia Design'
+    desc = f'{status_label(T, st)} · {cats.get(p["category"], "")}. {L.get("concept", "")}'
+    if len(desc) > 158:
+        desc = desc[:155].rsplit(" ", 1)[0] + "…"
+    ld = crumb_ld(T, [(T["nav"]["home"], url_of(T["lang"], "home")), (T["nav"]["projects"], url_of(T["lang"], "projects")),
+                      (L["name"], url_of(T["lang"], "projects", p["slug"]))])
+    ld = ld + [{"@context": "https://schema.org", "@type": "CreativeWork", "name": L["name"], "genre": plain(cats.get(p["category"], "")),
+                "creativeWorkStatus": plain(status_label(T, st)), "description": L.get("concept", ""),
+                "image": SITE_URL + "/assets/img/projects/" + p["slug"] + "/" + p["images"][0] if p.get("images") else None,
+                "creator": {"@id": SITE_URL + "/#studio"}, "inLanguage": T["lang"]}]
+    return cur, page(T, cur, "projects", title, desc, alt_paths_for("projects", p["slug"]), body, extra_ld=ld)
 
 def build_intl(T):
     cur = url_of(T["lang"], "intl") + "index.html"

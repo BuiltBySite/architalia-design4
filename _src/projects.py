@@ -3,8 +3,9 @@
 ARCHITALIA — Proje verileri
 
 Her proje bir sözlüktür. Görselleri  site/assets/img/projects/<slug>/  klasörüne
-01.jpg, 02.jpg ... şeklinde koyun (ilk görsel kapak olur). Ardından build.py'yi çalıştırın;
-her proje için EN / TR / AR detay sayfaları otomatik oluşur.
+01.jpg, 02.jpg ... şeklinde koyun (ilk görsel kapak olur). Tam ekran için isteğe bağlı
+büyük sürüm: 01-lg.jpg. Ardından build.py'yi çalıştırın; her proje için EN / TR / AR
+detay sayfaları ve Projeler sayfasındaki portfolyo kartı otomatik oluşur.
 
 status:  "done"      → Tamamlandı (uygulanmış proje)
          "progress"  → Devam ediyor
@@ -13,21 +14,259 @@ status:  "done"      → Tamamlandı (uygulanmış proje)
 category: luxury-villas | private-residences | hotels-hospitality |
           restaurants-cafes | offices-commercial | beauty-wellness
 
-Örnek:
-{
-  "slug": "riyadh-private-villa",
-  "category": "luxury-villas",
-  "status": "concept",
-  "area": "1.250 m²",
-  "year": "2026",
-  "images": ["01.jpg", "02.jpg", "03.jpg"],
-  "en": {"name": "Private Villa", "location": "Riyadh, Saudi Arabia",
-         "scope": "Interior architecture, concept design, 3D visualization",
-         "concept": "A calm, light-filled villa ...",
-         "materials": ["Travertine", "Smoked oak", "Bronze details"]},
-  "tr": {...aynı alanlar...},
-  "ar": {...aynı alanlar...},
-}
+area:     "1.250 m²" gibi metin. Bilinmiyorsa None → sitede "Açıklanacak" yazar.
+location: her dilde metin. Bilinmiyorsa None → sitede "Açıklanacak" yazar.
+
+ÖNEMLİ: Aşağıdaki 20 projenin tamamı, gerçek bilgileri gelene kadar "concept" olarak
+işaretlidir; lokasyon ve alan bilgileri boştur. Gerçek bir proje uygulanmışsa durumunu
+"done", sürüyorsa "progress" yapın ve lokasyon/alan bilgilerini girin.
 """
 
-PROJECTS = []
+# Kategori bazında ortak proje kapsamı (projede "scope" verilmezse bu kullanılır)
+SCOPE = {
+    "luxury-villas": {
+        "en": "Architecture-led interior design, landscape and pool-terrace concept, 3D visualization",
+        "tr": "Mimariyle bütünleşik iç mekân tasarımı, peyzaj ve havuz terası konsepti, 3D görselleştirme",
+        "ar": "تصميم داخلي متكامل مع العمارة، ومفهوم للمناظر الطبيعية وشرفة المسبح، وتصوير ثلاثي الأبعاد"},
+    "private-residences": {
+        "en": "Facade and interior concept, space planning, material and finish selection, 3D visualization",
+        "tr": "Cephe ve iç mekân konsepti, mekân planlama, malzeme ve yüzey seçimi, 3D görselleştirme",
+        "ar": "مفهوم للواجهة والتصميم الداخلي، وتخطيط المساحات، واختيار المواد والتشطيبات، وتصوير ثلاثي الأبعاد"},
+    "hotels-hospitality": {
+        "en": "Lobby and lounge interior architecture, lighting concept, bespoke furniture, 3D visualization",
+        "tr": "Lobi ve lounge iç mimarisi, aydınlatma konsepti, özel tasarım mobilya, 3D görselleştirme",
+        "ar": "العمارة الداخلية للردهة والصالة، ومفهوم الإضاءة، وأثاث مصمم خصيصاً، وتصوير ثلاثي الأبعاد"},
+    "restaurants-cafes": {
+        "en": "Dining hall concept, ceiling and lighting design, seating layout, bespoke furniture",
+        "tr": "Yemek salonu konsepti, tavan ve aydınlatma tasarımı, oturma düzeni, özel tasarım mobilya",
+        "ar": "مفهوم صالة الطعام، وتصميم السقف والإضاءة، وتوزيع الجلسات، وأثاث مصمم خصيصاً"},
+    "offices-commercial": {
+        "en": "Executive office interior design, joinery and storage design, lighting, material selection",
+        "tr": "Yönetici ofisi iç tasarımı, doğrama ve depolama tasarımı, aydınlatma, malzeme seçimi",
+        "ar": "تصميم داخلي للمكاتب التنفيذية، وتصميم النجارة والتخزين، والإضاءة، واختيار المواد"},
+    "beauty-wellness": {
+        "en": "Salon interior concept, styling-station design, lighting concept, material selection",
+        "tr": "Salon iç mekân konsepti, çalışma istasyonu tasarımı, aydınlatma konsepti, malzeme seçimi",
+        "ar": "مفهوم داخلي للصالون، وتصميم محطات العمل، ومفهوم الإضاءة، واختيار المواد"},
+}
+
+def P(slug, category, en, tr, ar, status="concept", area=None, year=None, images=("01.jpg",)):
+    out = {"slug": slug, "category": category, "status": status, "area": area, "year": year, "images": list(images)}
+    for lang, (name, concept, materials) in (("en", en), ("tr", tr), ("ar", ar)):
+        out[lang] = {"name": name, "location": None, "scope": SCOPE[category][lang],
+                     "concept": concept, "materials": materials}
+    return out
+
+PROJECTS = [
+    # ---------------- Luxury Villas
+    P("dusk-terrace-villa", "luxury-villas",
+      ("Dusk Terrace Villa",
+       "A hillside villa that opens fully to the horizon: an infinity pool, lit stone terraces and double-height glazing turn the evening light into part of the architecture.",
+       ["Limestone cladding", "Infinity-edge pool with mosaic lining", "Large-format stone paving", "Warm linear LED lighting"]),
+      ("Gün Batımı Teras Villa",
+       "Ufka tamamen açılan bir yamaç villası: sonsuzluk havuzu, aydınlatılmış taş teraslar ve çift yükseklikli camlar akşam ışığını mimarinin bir parçasına dönüştürür.",
+       ["Kireçtaşı kaplama", "Mozaik kaplı sonsuzluk havuzu", "Büyük ebatlı taş döşeme", "Sıcak tonlu lineer LED aydınlatma"]),
+      ("فيلا شرفة الغروب",
+       "فيلا على منحدر تنفتح بالكامل على الأفق: مسبح لا متناهي الحافة وشرفات حجرية مضاءة وزجاج بارتفاع مزدوج يجعل ضوء المساء جزءاً من العمارة.",
+       ["كسوة من الحجر الجيري", "مسبح لا متناهي الحافة مكسو بالفسيفساء", "أرضيات حجرية كبيرة الحجم", "إضاءة LED خطية دافئة"])),
+    P("fire-court-villa", "luxury-villas",
+      ("Fire Court Villa",
+       "An outdoor living room built around a sunken fire pit and a reflecting pool, with deep cantilevered roofs framing the view from every terrace.",
+       ["Honed stone surrounds", "Sunken fire pit", "Plastered white facades", "Glass balustrades"]),
+      ("Ateş Avlulu Villa",
+       "Gömme bir ateş çukuru ve yansıma havuzu etrafında kurgulanmış bir dış yaşam alanı; derin konsol saçaklar her terastan manzarayı çerçeveler.",
+       ["Mat yüzeyli doğal taş", "Gömme ateş çukuru", "Beyaz sıva cepheler", "Cam korkuluklar"]),
+      ("فيلا الفناء الناري",
+       "غرفة معيشة خارجية تتمحور حول موقد غائر وحوض عاكس، مع أسقف بارزة عميقة تؤطر الإطلالة من كل شرفة.",
+       ["حجر طبيعي بلمسة مطفأة", "موقد نار غائر", "واجهات بيضاء مكسوة بالجص", "درابزين زجاجي"])),
+    P("lakeside-estate", "luxury-villas",
+      ("Lakeside Estate",
+       "A low, glass-wrapped estate set on a formal axis to the water, where a long reflecting pool draws the landscape and the lake into one composition.",
+       ["Structural glazing", "Light natural stone", "Rooftop solar integration", "Formal landscape and water axis"]),
+      ("Göl Kıyısı Malikânesi",
+       "Suya uzanan bir eksen üzerine yerleşmiş, cam cepheli alçak bir malikâne; uzun yansıma havuzu peyzajı ve gölü tek bir kompozisyonda birleştirir.",
+       ["Strüktürel cam cephe", "Açık tonlu doğal taş", "Çatıya entegre güneş panelleri", "Simetrik peyzaj ve su ekseni"]),
+      ("قصر ضفاف البحيرة",
+       "قصر منخفض محاط بالزجاج على محور يمتد نحو الماء، حيث يجمع حوض عاكس طويل المناظر الطبيعية والبحيرة في تكوين واحد.",
+       ["واجهات زجاجية إنشائية", "حجر طبيعي فاتح", "ألواح شمسية مدمجة في السطح", "محور مائي ومناظر طبيعية متناظرة"])),
+
+    # ---------------- Private Residences
+    P("timber-fin-residence", "private-residences",
+      ("Timber Fin Residence",
+       "A family home that balances dark stone volumes with vertical timber fins, opening its living spaces onto a pool deck and garden.",
+       ["Vertical timber fins", "Dark veined stone cladding", "Teak pool deck", "Full-height sliding glazing"]),
+      ("Ahşap Lamelli Konut",
+       "Koyu taş hacimleri dikey ahşap lamellerle dengeleyen, yaşam alanlarını havuz güvertesine ve bahçeye açan bir aile evi.",
+       ["Dikey ahşap lameller", "Damarlı koyu taş kaplama", "Tik havuz güvertesi", "Tam boy sürme camlar"]),
+      ("مسكن الشرائح الخشبية",
+       "منزل عائلي يوازن بين كتل الحجر الداكن والشرائح الخشبية الرأسية، وتنفتح مساحاته المعيشية على سطح المسبح والحديقة.",
+       ["شرائح خشبية رأسية", "كسوة حجرية داكنة معرّقة", "سطح مسبح من خشب الساج", "زجاج منزلق بكامل الارتفاع"])),
+    P("stone-teak-residence", "private-residences",
+      ("Stone & Teak Residence",
+       "Layered terraces, warm timber screens and a long linear pool create a calm, private rhythm between the house and the garden.",
+       ["Textured grey render", "Timber screens and soffits", "Travertine-look paving", "Linear pool with glass mosaic"]),
+      ("Taş ve Tik Konut",
+       "Kademeli teraslar, sıcak ahşap paneller ve uzun lineer havuz, ev ile bahçe arasında sakin ve mahrem bir ritim kurar.",
+       ["Dokulu gri sıva", "Ahşap paneller ve saçak altları", "Traverten görünümlü döşeme", "Cam mozaik kaplı lineer havuz"]),
+      ("مسكن الحجر والساج",
+       "شرفات متدرجة وحواجز خشبية دافئة ومسبح خطي طويل تخلق إيقاعاً هادئاً وخاصاً بين المنزل والحديقة.",
+       ["لياسة رمادية محببة", "حواجز وأسقف سفلية خشبية", "أرضيات بمظهر الترافرتين", "مسبح خطي بفسيفساء زجاجية"])),
+    P("olive-garden-house", "private-residences",
+      ("Olive Garden House",
+       "A Mediterranean-inspired home of white planes and oak panels, set among olive trees and ornamental grasses with stepping-stone paths to the pool.",
+       ["White mineral plaster", "Natural oak panels", "Concrete stepping stones", "Drought-tolerant planting"]),
+      ("Zeytin Bahçeli Ev",
+       "Beyaz yüzeyler ve meşe panellerden oluşan, Akdeniz esintili bir ev; zeytin ağaçları ve süs otları arasında, havuza uzanan basamak taşlarıyla.",
+       ["Beyaz mineral sıva", "Doğal meşe paneller", "Beton basamak taşları", "Kuraklığa dayanıklı bitkilendirme"]),
+      ("منزل حديقة الزيتون",
+       "منزل مستوحى من طابع البحر المتوسط بأسطح بيضاء وألواح من خشب البلوط، بين أشجار الزيتون والأعشاب الزينية مع ممرات حجرية تقود إلى المسبح.",
+       ["جص معدني أبيض", "ألواح من خشب البلوط الطبيعي", "بلاطات خرسانية للممرات", "نباتات تتحمل الجفاف"])),
+
+    # ---------------- Hotels & Hospitality
+    P("starlit-wave-lobby", "hotels-hospitality",
+      ("Starlit Wave Lobby",
+       "A sculptural hotel lobby where ribbed, flowing walls rise into a star-field ceiling, guiding guests from the glazed façade toward the lounge.",
+       ["Ribbed GRG wall panels", "Fibre-optic star ceiling", "Polished marble flooring", "Concealed warm LED lighting"]),
+      ("Yıldızlı Dalga Lobisi",
+       "Akışkan, yivli duvarların yıldızlı bir tavana yükseldiği heykelsi bir otel lobisi; misafirleri cam cepheden lounge alanına yönlendirir.",
+       ["Yivli GRG duvar panelleri", "Fiber optik yıldızlı tavan", "Cilalı mermer zemin", "Gizli sıcak LED aydınlatma"]),
+      ("ردهة الموج المرصّعة بالنجوم",
+       "ردهة فندقية نحتية ترتفع فيها جدران مضلعة انسيابية نحو سقف مرصع بالنجوم، لتقود الضيوف من الواجهة الزجاجية إلى الصالة.",
+       ["ألواح جدارية مضلعة من GRG", "سقف نجوم بالألياف البصرية", "أرضيات رخامية مصقولة", "إضاءة LED دافئة مخفية"])),
+    P("green-atrium-lobby", "hotels-hospitality",
+      ("Green Atrium Lobby",
+       "A tall atrium that pairs a living green wall with raw concrete columns and a curved, textured wall, softening a large volume into intimate seating islands.",
+       ["Living green wall", "Board-formed concrete columns", "Textured ceramic wall tiles", "Grey marble flooring"]),
+      ("Yeşil Atriumlu Lobi",
+       "Canlı bir yeşil duvarı brüt beton kolonlar ve kavisli dokulu bir duvarla buluşturan yüksek bir atrium; büyük hacmi samimi oturma adacıklarına böler.",
+       ["Canlı yeşil duvar", "Brüt beton kolonlar", "Dokulu seramik duvar kaplaması", "Gri mermer zemin"]),
+      ("ردهة الأتريوم الأخضر",
+       "أتريوم شاهق يجمع جداراً أخضر حياً مع أعمدة خرسانية خام وجدار منحنٍ محبب، ليحوّل الحجم الكبير إلى جزر جلوس حميمة.",
+       ["جدار أخضر حي", "أعمدة خرسانية خام", "بلاط جداري خزفي محبب", "أرضيات من الرخام الرمادي"])),
+    P("seafront-hotel-lounge", "hotels-hospitality",
+      ("Seafront Hotel Lounge",
+       "A long sea-facing lounge under a sculpted timber canopy, with stone-clad columns and low, natural furniture arranged around fire tables.",
+       ["Sculpted timber ceiling canopy", "Stone-clad columns", "Solid-wood side tables", "Natural textile upholstery"]),
+      ("Deniz Kenarı Otel Lounge",
+       "Heykelsi ahşap bir tavanın altında denize bakan uzun bir lounge; taş kaplı kolonlar ve ateş masaları etrafında alçak, doğal mobilyalar.",
+       ["Heykelsi ahşap tavan", "Taş kaplı kolonlar", "Masif ahşap sehpalar", "Doğal kumaş döşemeler"]),
+      ("صالة فندق الواجهة البحرية",
+       "صالة طويلة مطلة على البحر تحت مظلة خشبية منحوتة، مع أعمدة مكسوة بالحجر وأثاث طبيعي منخفض حول طاولات النار.",
+       ["مظلة سقف خشبية منحوتة", "أعمدة مكسوة بالحجر", "طاولات جانبية من الخشب الصلب", "تنجيد بأقمشة طبيعية"])),
+
+    # ---------------- Restaurants & Cafés
+    P("bronze-canopy-restaurant", "restaurants-cafes",
+      ("Bronze Canopy Restaurant",
+       "A grand dining hall beneath a floating bronze canopy, framed by tall stone piers, timber fins and a glowing arched niche at its heart.",
+       ["Bronze ceiling sculpture", "Limestone piers", "Vertical timber slats", "Leather and bouclé seating"]),
+      ("Bronz Tavanlı Restoran",
+       "Yüksek taş ayaklar, ahşap lameller ve merkezde ışıldayan kemerli bir niş ile çerçevelenmiş, havada asılı bronz bir tavanın altında görkemli bir yemek salonu.",
+       ["Bronz tavan heykeli", "Kireçtaşı ayaklar", "Dikey ahşap lameller", "Deri ve bukle oturma elemanları"]),
+      ("مطعم المظلّة البرونزية",
+       "صالة طعام فخمة تحت مظلة برونزية معلقة، تؤطرها دعامات حجرية عالية وشرائح خشبية وتجويف مقوس متوهج في قلبها.",
+       ["منحوتة سقف برونزية", "دعامات من الحجر الجيري", "شرائح خشبية رأسية", "مقاعد من الجلد وقماش البوكليه"])),
+    P("copper-veil-brasserie", "restaurants-cafes",
+      ("Copper Veil Brasserie",
+       "Monumental woven-metal lanterns hang through a double-height space, softening the industrial shell and drawing the eye to a lit stone bar.",
+       ["Woven copper-mesh lanterns", "Raw concrete and stone", "Live-edge timber tables", "Terrazzo bar front"]),
+      ("Bakır Tül Brasserie",
+       "Çift yükseklikli mekânda asılı anıtsal örgü metal fenerler endüstriyel kabuğu yumuşatır ve bakışı aydınlatılmış taş bara yönlendirir.",
+       ["Örgü bakır file fenerler", "Brüt beton ve taş", "Doğal kenarlı ahşap masalar", "Terrazzo bar cephesi"]),
+      ("براسري الستار النحاسي",
+       "فوانيس معدنية منسوجة ضخمة تتدلى في فراغ بارتفاع مزدوج، فتلطّف الهيكل الصناعي وتشد النظر إلى بار حجري مضاء.",
+       ["فوانيس من شبك النحاس المنسوج", "خرسانة خام وحجر", "طاولات خشبية بحواف طبيعية", "واجهة بار من التيرازو"])),
+    P("crystal-cascade-restaurant", "restaurants-cafes",
+      ("Crystal Cascade Restaurant",
+       "Cascading crystal installations define intimate dining zones within a tall, dark volume, while curved banquettes create private rooms within the room.",
+       ["Crystal-strand chandeliers", "Patterned velvet banquettes", "Book-matched marble bar", "Dark lacquered timber"]),
+      ("Kristal Çağlayan Restoran",
+       "Çağlayan gibi akan kristal enstalasyonlar yüksek ve koyu bir hacimde samimi yemek bölgeleri tanımlar; kavisli sedirler odanın içinde özel köşeler yaratır.",
+       ["Kristal dizili avizeler", "Desenli kadife sedirler", "Simetrik damarlı mermer bar", "Koyu lake ahşap"]),
+      ("مطعم الشلال الكريستالي",
+       "تجهيزات كريستالية متدفقة تحدد مناطق طعام حميمة داخل فراغ عالٍ وداكن، فيما تخلق المقاعد المنحنية غرفاً خاصة داخل القاعة.",
+       ["ثريات من خيوط الكريستال", "مقاعد مخملية منقوشة", "بار من الرخام المتناظر العروق", "خشب داكن مطلي باللّك"])),
+    P("private-dining-gallery", "restaurants-cafes",
+      ("Private Dining Gallery",
+       "A long gallery of private dining alcoves under a flowing, back-lit ceiling, with a hand-tufted runner leading guests through the space.",
+       ["Sculpted textured ceiling panels", "Smoked oak flooring", "Hand-tufted wool runner", "Bronze-finished joinery"]),
+      ("Özel Yemek Galerisi",
+       "Akışkan, arkadan aydınlatmalı bir tavanın altında özel yemek nişlerinden oluşan uzun bir galeri; el dokuması bir yolluk misafirleri mekân boyunca taşır.",
+       ["Heykelsi dokulu tavan panelleri", "Füme meşe zemin", "El dokuması yün yolluk", "Bronz yüzeyli doğrama"]),
+      ("رواق الطعام الخاص",
+       "رواق طويل من حجرات الطعام الخاصة تحت سقف انسيابي مضاء من الخلف، مع سجادة ممر منسوجة يدوياً تقود الضيوف عبر المكان.",
+       ["ألواح سقف محببة منحوتة", "أرضيات من البلوط المدخّن", "سجادة ممر صوفية منسوجة يدوياً", "نجارة بلمسة برونزية"])),
+
+    # ---------------- Offices & Commercial
+    P("walnut-executive-office", "offices-commercial",
+      ("Walnut Executive Office",
+       "A symmetrical executive office anchored by a back-lit marble library wall, with walnut panelling and sculptural pendant lighting above the desk.",
+       ["Walnut wall panelling", "Back-lit dark marble", "Sculptural LED pendants", "Velvet lounge chairs"]),
+      ("Ceviz Yönetici Ofisi",
+       "Arkadan aydınlatmalı mermer bir kitaplık duvarına dayanan simetrik bir yönetici ofisi; ceviz paneller ve masanın üzerinde heykelsi sarkıt aydınlatma.",
+       ["Ceviz duvar panelleri", "Arkadan aydınlatmalı koyu mermer", "Heykelsi LED sarkıtlar", "Kadife berjerler"]),
+      ("مكتب تنفيذي من خشب الجوز",
+       "مكتب تنفيذي متناظر ترتكز عليه مكتبة جدارية من الرخام المضاء من الخلف، مع ألواح من خشب الجوز وإضاءة معلقة نحتية فوق المكتب.",
+       ["ألواح جدارية من خشب الجوز", "رخام داكن مضاء من الخلف", "مصابيح LED معلقة نحتية", "كراسي استرخاء مخملية"])),
+    P("skyline-chairmans-office", "offices-commercial",
+      ("Skyline Chairman's Office",
+       "A chairman's office overlooking the city at dusk, with a gold-leaf world map as its focal wall and a fluted timber desk designed for the room.",
+       ["Gold-leaf feature wall", "Fluted walnut desk", "Polished marble flooring", "Integrated shelf lighting"]),
+      ("Silüet Manzaralı Başkan Ofisi",
+       "Akşam saatlerinde şehre bakan bir başkan ofisi; odak duvarında altın varaklı bir dünya haritası ve mekâna özel tasarlanmış yivli ahşap bir masa.",
+       ["Altın varaklı odak duvarı", "Yivli ceviz masa", "Cilalı mermer zemin", "Entegre raf aydınlatması"]),
+      ("مكتب رئيس مجلس الإدارة المطل على الأفق",
+       "مكتب لرئيس مجلس الإدارة يطل على المدينة عند الغسق، بجدار محوري يحمل خريطة العالم بورق الذهب ومكتب خشبي مضلّع صُمم للمكان.",
+       ["جدار محوري بورق الذهب", "مكتب مضلّع من خشب الجوز", "أرضيات رخامية مصقولة", "إضاءة رفوف مدمجة"])),
+    P("marble-lounge-office", "offices-commercial",
+      ("Marble Lounge Office",
+       "An office conceived as a lounge: a curved sofa, sculptural armchairs and indoor planting turn a working space into a place to receive guests.",
+       ["Natural stone feature slab", "Slatted timber ceiling", "Hand-tufted botanical rug", "Bouclé and velvet upholstery"]),
+      ("Mermer Lounge Ofis",
+       "Lounge gibi kurgulanmış bir ofis: kavisli kanepe, heykelsi koltuklar ve iç mekân bitkileri çalışma alanını misafir ağırlanan bir mekâna dönüştürür.",
+       ["Doğal taş odak plakası", "Ahşap çıtalı tavan", "El dokuması botanik halı", "Bukle ve kadife döşeme"]),
+      ("مكتب الصالة الرخامية",
+       "مكتب مصمم كصالة استقبال: أريكة منحنية ومقاعد نحتية ونباتات داخلية تحوّل مساحة العمل إلى مكان لاستقبال الضيوف.",
+       ["لوح محوري من الحجر الطبيعي", "سقف بشرائح خشبية", "سجادة نباتية منسوجة يدوياً", "تنجيد بالبوكليه والمخمل"])),
+    P("tower-suite-office", "offices-commercial",
+      ("Tower Suite Office",
+       "A high-rise office suite with floor-to-ceiling views, where a marble panel, linear cove lighting and layered textiles bring warmth to a corporate setting.",
+       ["Marble feature panel", "Linear cove lighting", "Timber library joinery", "Wool and silk rugs"]),
+      ("Kule Süit Ofis",
+       "Tavana kadar uzanan manzaralı bir gökdelen ofisi; mermer panel, lineer gizli aydınlatma ve katmanlı tekstiller kurumsal ortama sıcaklık katar.",
+       ["Mermer odak paneli", "Lineer gizli aydınlatma", "Ahşap kitaplık doğraması", "Yün ve ipek halılar"]),
+      ("مكتب جناح البرج",
+       "جناح مكتبي في برج شاهق بإطلالات من الأرض حتى السقف، حيث يضفي لوح رخامي وإضاءة خطية مخفية ومنسوجات متعددة الطبقات دفئاً على البيئة المؤسسية.",
+       ["لوح رخامي محوري", "إضاءة خطية مخفية", "نجارة مكتبة خشبية", "سجاد من الصوف والحرير"])),
+
+    # ---------------- Beauty & Wellness
+    P("sculpted-stone-salon", "beauty-wellness",
+      ("Sculpted Stone Salon",
+       "Organic, back-lit mirrors set into a hand-sculpted stone wall give each styling station its own glowing frame, calm and gallery-like.",
+       ["Hand-sculpted stone-effect plaster", "Back-lit organic mirrors", "Terrazzo flooring", "Brushed brass fittings"]),
+      ("Yontma Taş Salon",
+       "Elle yontulmuş taş bir duvara yerleştirilen organik, arkadan aydınlatmalı aynalar her çalışma istasyonuna galeri sakinliğinde ışıltılı bir çerçeve verir.",
+       ["El işi taş efektli sıva", "Arkadan aydınlatmalı organik aynalar", "Terrazzo zemin", "Fırçalanmış pirinç aksesuarlar"]),
+      ("صالون الحجر المنحوت",
+       "مرايا عضوية مضاءة من الخلف مثبتة في جدار حجري منحوت يدوياً تمنح كل محطة عمل إطاراً متوهجاً هادئاً كأنها معرض فني.",
+       ["جص بمظهر الحجر المنحوت يدوياً", "مرايا عضوية مضاءة من الخلف", "أرضيات من التيرازو", "تجهيزات من النحاس المصقول"])),
+    P("amber-arch-salon", "beauty-wellness",
+      ("Amber Arch Salon",
+       "Dark slate walls and amber-lit arches create a dramatic rhythm along the styling stations, balanced by round illuminated display niches.",
+       ["Dark slate cladding", "Amber-lit arched niches", "Large-format stone tiles", "Leather styling chairs"]),
+      ("Kehribar Kemerli Salon",
+       "Koyu arduvaz duvarlar ve kehribar ışıklı kemerler çalışma istasyonları boyunca dramatik bir ritim kurar; yuvarlak aydınlatmalı sergi nişleri dengeyi sağlar.",
+       ["Koyu arduvaz kaplama", "Kehribar ışıklı kemerli nişler", "Büyük ebatlı taş karolar", "Deri kuaför koltukları"]),
+      ("صالون الأقواس الكهرمانية",
+       "جدران من الأردواز الداكن وأقواس مضاءة بلون الكهرمان تخلق إيقاعاً درامياً على طول محطات العمل، توازنه تجاويف عرض دائرية مضيئة.",
+       ["كسوة من الأردواز الداكن", "تجاويف مقوسة مضاءة بالكهرماني", "بلاط حجري كبير الحجم", "كراسي تصفيف جلدية"])),
+    P("noir-candlelight-salon", "beauty-wellness",
+      ("Noir Candlelight Salon",
+       "A dark, intimate salon lit like a lounge: arched mirrors with halo lighting, glass pendants and candlelight create a slow, spa-like atmosphere.",
+       ["Charcoal microcement", "Halo-lit arched mirrors", "Hand-blown glass pendants", "Brass and leather details"]),
+      ("Noir Mum Işığı Salon",
+       "Bir lounge gibi aydınlatılmış koyu ve samimi bir salon: hale ışıklı kemerli aynalar, cam sarkıtlar ve mum ışığı yavaş, spa benzeri bir atmosfer yaratır.",
+       ["Antrasit mikro beton", "Hale ışıklı kemerli aynalar", "El üfleme cam sarkıtlar", "Pirinç ve deri detaylar"]),
+      ("صالون نوار بضوء الشموع",
+       "صالون داكن وحميم مضاء كصالة استرخاء: مرايا مقوسة بإضاءة هالية ومصابيح زجاجية معلقة وضوء الشموع تخلق أجواء هادئة تشبه المنتجع الصحي.",
+       ["ميكروسمنت فحمي", "مرايا مقوسة بإضاءة هالية", "مصابيح من الزجاج المنفوخ يدوياً", "تفاصيل من النحاس والجلد"])),
+]

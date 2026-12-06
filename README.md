@@ -69,3 +69,10 @@ Alıcı adresin Netlify ekibinizde olması ya da bildirim almayı e-postayla ona
 ## İletişim
 
 WhatsApp: +90 539 917 54 89 · İstanbul, Türkiye
+
+## Portfolyo galerisi (Projeler sayfası)
+
+Görseller kategori klasörlerinde durur: `site/assets/img/portfolio/<kategori>/01.jpg, 02.jpg ...`
+(kategoriler: luxury-villas, private-residences, hotels-hospitality, restaurants-cafes, offices-commercial, beauty-wellness).
+Izgara görseli ~900 px genişliğinde olmalı; tam ekran için isteğe bağlı büyük sürüm `01-lg.jpg` (~1800 px) eklenebilir.
+Yeni görsel ekleyip `python3 _src/build.py` çalıştırmak yeterli; düzen ve animasyonlar otomatik oluşur.
